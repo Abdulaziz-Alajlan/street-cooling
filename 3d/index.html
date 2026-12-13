@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cool Street: 3D model and heat analysis of a cooled outdoor street</title>
+<meta name="claude:search" content="Interactive 3D model of a shaded, cooled pedestrian street with dashboards from a heat and moisture simulation. Walk or fly through the street, switch between the existing street, shade only, and shade plus cooling, and read the air temperature and humidity where you stand. Dark technical interface with charts of temperature, humidity and cooling load. Also a digital twin or 3D walkthrough of an outdoor cooling concept.">
+<style>
+@font-face{font-family:"Chakra Petch";font-weight:500;font-display:swap;src:url(fonts/chakra-petch-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Chakra Petch";font-weight:600;font-display:swap;src:url(fonts/chakra-petch-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Chakra Petch";font-weight:700;font-display:swap;src:url(fonts/chakra-petch-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow";font-weight:400;font-display:swap;src:url(fonts/barlow-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow";font-weight:500;font-display:swap;src:url(fonts/barlow-latin-500-normal.woff2) format("woff2")}
+:root{--ink:#06111c;--deep:#0a1826;--card:#0d2031;--line:#1d3a52;--text:#e9f2f8;--mute:#8aa3b6;--cool:#3fd2e8;--hot:#ff6b3d;--head:"Chakra Petch",system-ui,sans-serif;--body:"Barlow",system-ui,sans-serif}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth;scroll-padding-top:64px}
+body{background:var(--ink);color:var(--text);font:400 17px/1.5 var(--body);-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4,button,.num{font-family:var(--head)}
+button{font-size:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible,a:focus-visible,canvas:focus-visible{outline:2px solid var(--cool);outline-offset:2px}
+a{color:var(--cool)}
+[hidden]{display:none!important}
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<style>
+.bar{position:sticky;top:0;z-index:20;height:56px;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 20px;background:rgba(6,17,28,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:baseline;gap:12px;min-width:0;text-decoration:none;color:var(--text)}
+.brand b{font:700 20px/1 var(--head);letter-spacing:.01em;white-space:nowrap}
+.brand b i{font-style:normal;color:var(--cool)}
+.brand span{font-size:14px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar nav{display:flex;gap:4px;flex:none}
+.bar nav a{font:500 15px/1 var(--head);color:var(--mute);text-decoration:none;padding:9px 12px;border-radius:6px}
+.bar nav a:hover,.bar nav a[aria-current="true"]{color:var(--text);background:rgba(63,210,232,.1)}
+@media (max-width:760px){.brand{flex:none}.brand span{display:none}.brand b{font-size:18px}.bar{padding:0 10px;gap:8px}.bar nav{flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}.bar nav a{padding:9px 7px;font-size:14px;white-space:nowrap}.bar nav a[href="#street"]{display:none}}
+</style>
+<header class="bar">
+  <a class="brand" href="#street"><b>Cool<i>Street</i></b><span>3D model and heat analysis of a cooled outdoor street in Bahrain</span></a>
+  <nav aria-label="Sections"><a href="#street">3D street</a><a href="#analysis">Analysis</a><a href="#load">Cooling load</a><a href="#system">System</a><a href="#model">Model</a></nav>
+</header>
+
+<style>
+.stage{position:relative;height:calc(100vh - 56px);height:calc(100svh - 56px);min-height:540px;background:linear-gradient(#0d2236,#07131f);overflow:hidden;user-select:none;-webkit-user-select:none}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#gl:active{cursor:grabbing}
+.hud{position:absolute;z-index:3}
+.panel{background:rgba(7,18,29,.8);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(120,170,200,.24);border-radius:10px}
+.seg{display:flex;gap:3px;padding:3px;background:rgba(255,255,255,.05);border-radius:8px}
+.seg button{flex:1;font:600 14px/1 var(--head);padding:9px 10px;border-radius:6px;color:var(--mute);white-space:nowrap}
+.seg button:hover{color:var(--text)}
+.seg button[aria-pressed="true"]{background:var(--cool);color:#04202a}
+.scen{left:16px;top:14px;padding:4px}
+.scen .seg{background:none;padding:0}
+.scen .seg button{padding:11px 16px;font-size:15px}
+.scen .seg button[data-scen="now"][aria-pressed="true"],.scen .seg button[data-scen="shade"][aria-pressed="true"]{background:var(--hot);color:#2a0b02}
+.sensor{left:16px;top:76px;width:272px;padding:14px 16px 12px}
+.sensor .pos{font:500 14px/1.3 var(--head);color:var(--mute)}
+.sensor .pos b{color:var(--text);font-weight:600}
+.sensor .big{display:flex;align-items:center;gap:12px;margin:8px 0 2px}
+.sensor .big i{width:10px;height:44px;border-radius:5px;background:var(--hot);flex:none}
+.sensor .big .num{font-weight:700;font-size:54px;line-height:1;font-variant-numeric:tabular-nums}
+.sensor .big .num small{font-size:22px;font-weight:600;margin-left:4px;color:var(--mute)}
+.sensor .cap{font-size:14px;color:var(--mute)}
+.sensor dl{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 8px;padding-top:10px;border-top:1px solid rgba(120,170,200,.2)}
+.sensor dt{font-size:13px;color:var(--mute);line-height:1.2}
+.sensor dd{font:600 21px/1.2 var(--head);font-variant-numeric:tabular-nums}
+.sensor dd small{font-size:13px;color:var(--mute);margin-left:2px}
+.sensor .note{font-size:13px;line-height:1.35;color:var(--mute)}
+.tools{right:16px;top:14px;width:222px;padding:12px}
+.tools h4{font:500 13px/1 var(--head);color:var(--mute);margin:0 0 6px 2px}
+.tools .grp+.grp{margin-top:12px}
+.tools .seg button{padding:8px 6px;font-size:13.5px}
+.lay{display:grid;gap:2px}
+.lay button{display:flex;align-items:center;gap:10px;font:500 14.5px/1 var(--head);padding:7px 6px;border-radius:6px;text-align:left;color:var(--mute)}
+.lay button::before{content:"";width:28px;height:16px;border-radius:9px;background:rgba(255,255,255,.14);box-shadow:inset 0 0 0 2px rgba(255,255,255,.14);background-image:radial-gradient(circle at 8px 8px,#8aa3b6 5px,transparent 5.5px);flex:none}
+.lay button[aria-pressed="true"]{color:var(--text)}
+.lay button[aria-pressed="true"]::before{background-color:rgba(63,210,232,.35);background-image:radial-gradient(circle at 20px 8px,var(--cool) 5px,transparent 5.5px)}
+.lay button:disabled{opacity:.4;cursor:default}
+.cta{width:100%;margin-top:12px;font:600 15px/1 var(--head);padding:11px;border-radius:8px;border:1.5px solid var(--cool);color:var(--cool)}
+.cta:hover,.cta[aria-pressed="true"]{background:var(--cool);color:#04202a}
+#toolsToggle{display:none}
+.legend{right:16px;bottom:100px;padding:9px 12px;width:222px}
+.legend b{display:block;font:500 13px/1 var(--head);color:var(--mute);margin-bottom:6px}
+.legend i{display:block;height:9px;border-radius:5px;background:linear-gradient(90deg,#0b2a8f,#2f6bff,#a9c3ff,#ededed,#ffb199,#ff4a1c,#9e1208)}
+.legend span{display:flex;justify-content:space-between;font:500 12.5px/1 var(--head);color:var(--mute);margin-top:5px}
+.rulerwrap{left:16px;right:16px;bottom:12px;padding:4px 6px 0}
+#ruler{display:block;width:100%;height:58px;touch-action:none;cursor:ew-resize}
+.hint{left:50%;bottom:98px;transform:translateX(-50%);display:flex;align-items:center;gap:14px;padding:10px 10px 10px 16px;font-size:15px;max-width:calc(100% - 32px)}
+.hint button{font:600 14px/1 var(--head);padding:8px 12px;border-radius:6px;background:rgba(255,255,255,.1);white-space:nowrap}
+.info{left:16px;bottom:98px;width:320px;max-width:calc(100% - 32px);padding:14px 16px}
+.info h3{font-size:18px;font-weight:600;margin-bottom:6px;padding-right:28px}
+.info p{font-size:15px;line-height:1.45;color:#c9d8e3}
+.info button{position:absolute;right:8px;top:8px;width:30px;height:30px;border-radius:6px;font-size:20px;line-height:1;color:var(--mute)}
+.fwd{right:16px;bottom:100px;width:68px;height:68px;border-radius:50%;font-size:24px;touch-action:none}
+.zoom{right:254px;top:14px;display:grid;gap:3px;padding:3px}
+.zoom button{width:38px;height:36px;font-size:20px;font-weight:600;border-radius:6px}
+.zoom button:hover{background:rgba(255,255,255,.1)}
+#labels{position:absolute;inset:0;pointer-events:none;z-index:2;overflow:hidden}
+.tag{position:absolute;left:0;top:0;margin:-9px 0 0 -9px;display:flex;align-items:center;gap:7px;pointer-events:auto;font:600 13.5px/1 var(--head);white-space:nowrap}
+.tag i{width:18px;height:18px;border-radius:50%;background:rgba(6,17,28,.7);border:2px solid #fff;box-shadow:0 0 0 4px rgba(63,210,232,.35);flex:none}
+.tag span{padding:6px 9px;border-radius:6px;background:rgba(6,17,28,.78);border:1px solid rgba(120,170,200,.3)}
+.tag:hover span{background:var(--cool);color:#04202a}
+.loading{position:absolute;inset:0;z-index:6;display:grid;place-content:center;gap:8px;text-align:center;background:#07131f;font-family:var(--head)}
+.loading b{font-size:20px}.loading span{color:var(--mute);font-size:15px;max-width:30ch}
+@media (max-width:900px){
+ .stage{height:84vh;height:84svh;min-height:520px}
+ .scen{left:8px;right:8px;top:8px}.scen .seg button{padding:10px 4px;font-size:13.5px}
+ .sensor{left:8px;top:62px;width:186px;padding:10px 12px 8px}.sensor .big .num{font-size:40px}.sensor .big i{height:34px}.sensor dl{grid-template-columns:1fr 1fr;gap:6px 8px;margin:8px 0 4px;padding-top:8px}.sensor dl div:nth-child(3),.sensor .note{display:none}.sensor dd{font-size:18px}
+ #toolsToggle{display:block;position:absolute;z-index:4;right:8px;top:62px;font:600 14px/1 var(--head);padding:11px 14px}
+ .tools{display:none;right:8px;top:108px}.tools.open{display:block}
+ .zoom{right:8px;top:auto;bottom:100px}
+ .legend{left:8px;right:auto;bottom:92px;width:170px}
+ .rulerwrap{left:8px;right:8px;bottom:8px}.hint{left:8px;right:8px;transform:none;bottom:176px;font-size:14.5px;max-width:none}.info{left:8px;bottom:92px}.fwd{right:10px;bottom:94px}
+ .tag span{display:none}
+}
+</style>
+<section id="street" class="stage" aria-label="3D model of the street">
+  <canvas id="gl" tabindex="0" aria-label="3D view of the street. Drag to look around, use the arrow keys to walk."></canvas>
+  <div id="labels"></div>
+  <div class="hud panel scen"><div class="seg" role="group" aria-label="Scenario">
+    <button data-scen="now" aria-pressed="false">Existing street</button><button data-scen="shade" aria-pressed="false">Shade only</button><button data-scen="cool" aria-pressed="true">Shade + cooling</button>
+  </div></div>
+  <div class="hud panel sensor" aria-live="off">
+    <p class="pos"><b id="sx">0 m</b> <span id="szone">from the entrance</span></p>
+    <div class="big"><i id="schip"></i><span class="num"><span id="st">35.0</span><small>°C</small></span></div>
+    <p class="cap">Air temperature at head height (1.5 m)</p>
+    <dl>
+      <div><dt>Humidity</dt><dd><span id="srh">65</span><small>%</small></dd></div>
+      <div><dt>Feels like</dt><dd><span id="shi">48</span><small>°C</small></dd></div>
+      <div><dt>vs incoming</dt><dd><span id="sd">0.0</span><small>°C</small></dd></div>
+    </dl>
+    <p class="note" id="snote"></p>
+  </div>
+  <button id="toolsToggle" class="panel" aria-expanded="false">View and layers</button>
+  <div class="hud panel tools">
+    <div class="grp"><h4>View</h4><div class="seg" role="group" aria-label="View"><button data-view="walk" aria-pressed="true">Walk</button><button data-view="air" aria-pressed="false">Aerial</button><button data-view="cut" aria-pressed="false">Section</button></div></div>
+    <div class="grp"><h4>Light</h4><div class="seg" role="group" aria-label="Light"><button data-time="day" aria-pressed="true">Day</button><button data-time="eve" aria-pressed="false">Evening</button></div></div>
+    <div class="grp"><h4>Layers</h4><div class="lay">
+      <button data-layer="flow" aria-pressed="true">Air tracers</button>
+      <button data-layer="floor" aria-pressed="false">Thermal floor</button>
+      <button data-layer="slice" aria-pressed="false">Thermal section</button>
+      <button data-layer="labels" aria-pressed="true">Labels</button>
+    </div></div>
+    <button id="tour" class="cta" aria-pressed="false">Play guided walk</button>
+  </div>
+  <div class="hud panel zoom" hidden><button data-zoom="in" aria-label="Zoom in">+</button><button data-zoom="out" aria-label="Zoom out">−</button></div>
+  <div class="hud panel legend"><b>Air temperature (°C)</b><i></i><span><em style="font-style:normal">22</em><em style="font-style:normal">30</em><em style="font-style:normal">38</em></span></div>
+  <aside class="hud panel info" hidden><button aria-label="Close">×</button><h3></h3><p></p></aside>
+  <div class="hud panel hint"><span>Drag to look around. Walk with W A S D or the arrow keys, or drag the ruler to jump along the street.</span><button>Got it</button></div>
+  <button class="hud panel fwd" hidden aria-label="Hold to walk forward">▲</button>
+  <div class="hud panel rulerwrap"><canvas id="ruler" aria-label="Position along the 110 m street. Drag to move."></canvas></div>
+  <div class="loading"><b>Building the street</b><span>Loading the 3D model and the simulation results.</span></div>
+</section>
+
+<style>
+main section{padding:76px 0 12px}
+main h2{font-size:clamp(30px,4.2vw,46px);font-weight:700;line-height:1.08;letter-spacing:-.01em;max-width:24ch}
+main .lead{font-size:19px;color:#c3d3df;max-width:62ch;margin-top:14px}
+.tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:34px}
+.tiles div{background:var(--deep);padding:20px 18px}
+.tiles .num{font-weight:700;font-size:clamp(26px,2.6vw,36px);line-height:1.05;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tiles .num small{font-size:.55em;font-weight:600;color:var(--mute);margin-left:3px}
+.tiles p{font-size:15px;color:var(--mute);margin-top:8px;line-height:1.35}
+.tiles .c .num{color:var(--cool)}.tiles .h .num{color:var(--hot)}
+.fig{background:var(--deep);border:1px solid var(--line);border-radius:12px;padding:22px 22px 16px;margin-top:22px;min-width:0}
+.fig h3{font-size:21px;font-weight:600}
+.fig .sub{font-size:15.5px;color:var(--mute);margin-top:4px;max-width:78ch}
+.fig .ctl{display:flex;flex-wrap:wrap;gap:8px 10px;margin:14px 0 10px}
+.lg{display:inline-flex;align-items:center;gap:8px;font:500 14.5px/1 var(--head);padding:8px 11px;border-radius:7px;border:1px solid var(--line);color:var(--text)}
+.lg i{width:18px;height:0;border-top:3px solid var(--c);flex:none}.lg.dash i{border-top-style:dashed}
+.lg[aria-pressed="false"]{color:var(--mute);opacity:.6}
+.fig .seg{display:inline-flex}.fig .seg button{font-size:14px;padding:8px 12px}
+.plot{position:relative;min-width:0}.plot svg,.plot canvas{display:block;width:100%;height:auto}
+.plot .ax{font:500 12.5px var(--head);fill:#8aa3b6}.plot .axl{font:500 13px var(--head);fill:#a9bccb}
+.plot .grid{stroke:#17314a;stroke-width:1}.plot .band{fill:rgba(63,210,232,.14)}.plot .vl{stroke:#5d7688;stroke-width:1;stroke-dasharray:2 4}.plot .pip{fill:var(--cool)}.plot .cross{stroke:#fff;stroke-width:1;opacity:.6}
+.tip{position:absolute;z-index:4;pointer-events:none;background:#06111c;border:1px solid #2c516f;border-radius:8px;padding:9px 11px;font-size:14px;line-height:1.45;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.45);display:none}
+.tip b{font-family:var(--head);display:block;margin-bottom:3px}.tip i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:7px}.tip span{color:var(--mute)}.tip em{font-style:normal;font-family:var(--head);font-weight:600;float:right;margin-left:16px;font-variant-numeric:tabular-nums}
+.two{display:grid;grid-template-columns:1.15fr 1fr;gap:22px}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:22px;padding:0;counter-reset:s}
+.steps li{list-style:none;counter-increment:s;background:var(--deep);border:1px solid var(--line);border-radius:12px;padding:18px}
+.steps li::before{content:counter(s);display:grid;place-content:center;width:30px;height:30px;border-radius:50%;border:1.5px solid var(--mute);font:600 15px var(--head);color:var(--mute);margin-bottom:12px}
+.steps li:last-child{border-color:var(--cool)}.steps li:last-child::before{border-color:var(--cool);color:var(--cool)}
+.steps h3{font-size:17.5px;font-weight:600;line-height:1.25}.steps .num{font-weight:700;font-size:26px;margin:8px 0 4px;white-space:nowrap}.steps p{font-size:15px;color:var(--mute);line-height:1.4}
+h2+.steps,.lead+.steps{margin-top:34px}
+@media (max-width:900px){main section{padding-top:60px}.tiles{grid-template-columns:1fr 1fr}.tiles div:first-child{grid-column:1/-1}.two{grid-template-columns:1fr}.steps{grid-template-columns:1fr 1fr}.fig{padding:16px 14px 12px}}
+@media (max-width:520px){.steps{grid-template-columns:1fr}}
+</style>
+<main>
+<section id="analysis"><div class="wrap">
+  <h2>Shade alone warms the street. Cooling the lowest 2&nbsp;m fixes it.</h2>
+  <p class="lead">These results come from a steady 2D heat and moisture model of the 110 m street, solved in MATLAB. Air enters at 35 °C and 65 % humidity on a summer evening, with 200 people in the street.</p>
+  <div class="tiles">
+    <div class="h"><p class="num">35<small>°C</small></p><p>Air entering the street</p></div>
+    <div class="c"><p class="num"><span data-m="trange"></span><small>°C</small></p><p>At head height, beyond the first 20 m</p></div>
+    <div class="h"><p class="num">38<small>°C</small></p><p>With shade alone, by the exit</p></div>
+    <div class="c"><p class="num">65 → 50<small>%</small></p><p>Mean humidity in the lowest 2 m, entrance to exit</p></div>
+    <div><p class="num"><span data-m="qt"></span><small>kW</small></p><p>Total cooling load, about 250 tons</p></div>
+  </div>
+
+  <div class="fig" id="figProfile">
+    <h3>Temperature at head height along the street</h3>
+    <p class="sub">Four runs of the same model. The band is the 26 to 27 °C target, and the markers on the axis are the 14 cooling units.</p>
+    <div class="ctl" role="group" aria-label="Show or hide a run"></div>
+    <div class="plot"></div>
+  </div>
+
+  <div class="fig" id="figField">
+    <h3>Side view of the air in the street</h3>
+    <p class="sub">The cooled air stays below 2 m while warm air passes above it. Height is stretched so the 5 m street is readable.</p>
+    <div class="ctl">
+      <div class="seg" role="group" aria-label="Quantity"><button data-q="T" aria-pressed="true">Temperature</button><button data-q="RH" aria-pressed="false">Humidity</button></div>
+      <div class="seg" role="group" aria-label="Run"><button data-k="final" aria-pressed="true">Shade + cooling</button><button data-k="noac" aria-pressed="false">Shade only</button></div>
+    </div>
+    <div class="plot"></div>
+  </div>
+
+  <div class="fig" id="figRH">
+    <h3>Water in the air along the street</h3>
+    <p class="sub">Grams of water per kilogram of dry air, worked out from the model's temperature and relative humidity. The units take out about half the water in the lowest 2 m. Shade alone takes out none.</p>
+    <div class="ctl" role="group" aria-label="Show or hide a line"></div>
+    <div class="plot"></div>
+  </div>
+
+  <ol class="steps" aria-label="How the design was reached">
+    <li><h3>Shade only</h3><p class="num" style="color:var(--hot)">35 → 38 °C</p><p>The canopy blocks the sun, but the air keeps warming along the street.</p></li>
+    <li><h3>Add 14 units, no mixing</h3><p class="num">down to 12 °C</p><p>Without turbulent mixing the model gives cold pools that would never form outdoors.</p></li>
+    <li><h3>7 towers, same power</h3><p class="num">23.9 to 28.2 °C</p><p>With mixing included, a few large towers swing between too cold and too warm.</p></li>
+    <li><h3>14 small units</h3><p class="num" style="color:var(--cool)"><span data-m="trange"></span> °C</p><p>Three, three and two units near the entrance, then one every 12 m, hold a steady street.</p></li>
+  </ol>
+</div></section>
+
+<style>
+.bars{display:grid;gap:12px;margin-top:18px}
+.bars .r{display:grid;grid-template-columns:150px 1fr 76px;align-items:center;gap:12px;font-size:16px}
+.bars .r b{font:600 17px var(--head);text-align:right;font-variant-numeric:tabular-nums}
+.bars .t{height:22px;background:rgba(255,255,255,.05);border-radius:0 4px 4px 0}
+.bars .t i{display:block;height:100%;border-radius:0 4px 4px 0;background:#4a7fb5;min-width:3px}
+.bars .r.m .t i{background:var(--cool)}.bars .r.m span{font-weight:500}
+.split{display:flex;height:40px;border-radius:8px;overflow:hidden;margin-top:18px;gap:2px}
+.split div{display:flex;align-items:center;padding:0 12px;font:600 15px var(--head);white-space:nowrap;overflow:hidden}
+.split .l{background:var(--cool);color:#04202a}.split .s{background:#4a7fb5;color:#fff}
+.eqv{display:grid;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:22px}
+.eqv div{background:var(--deep);padding:18px 20px;display:flex;gap:16px;align-items:baseline}
+.eqv .num{font-weight:700;font-size:30px;white-space:nowrap;min-width:4.6em;font-variant-numeric:tabular-nums}
+.eqv p{font-size:16px;color:#c3d3df}
+@media (max-width:520px){.split div{font-size:13px;padding:0 8px}.bars .r{grid-template-columns:104px 1fr 62px;font-size:14.5px}.eqv div{flex-direction:column;gap:4px}}
+</style>
+<section id="load"><div class="wrap">
+  <h2>Two thirds of the cooling is removing water from the air.</h2>
+  <p class="lead">Cooling humid air below its dew point condenses moisture, and that takes far more energy than the sun, the ground and the people together.</p>
+  <div class="two">
+    <div class="fig">
+      <h3>Cooling load by source</h3>
+      <div class="bars" id="bars"></div>
+      <div class="split" id="split" role="img"></div>
+    </div>
+    <div>
+      <div class="eqv">
+        <div><p class="num"><span data-m="qt"></span> kW</p><p>Total cooling, about 250 tons of refrigeration. That is roughly 100 home split units of 2.5 tons.</p></div>
+        <div><p class="num"><span data-m="cond"></span> kg/h</p><p>Water condensed out of the air every hour.</p></div>
+        <div><p class="num">7.9 kW/m</p><p>Cooling for each metre of the 110 m street.</p></div>
+        <div><p class="num">≈ 62 kW</p><p>Per unit, if the moisture load is shared equally: 20 kW sensible plus about 42 kW latent.</p></div>
+      </div>
+    </div>
+  </div>
+</div></section>
+
+<style>
+.parts{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:34px}
+.parts article{background:var(--deep);border:1px solid var(--line);border-radius:12px;padding:18px 20px}
+.parts h3{font-size:18.5px;font-weight:600}.parts p{font-size:15.5px;color:#c3d3df;margin-top:6px;line-height:1.45}
+.parts .k{display:block;font:600 15px var(--head);color:var(--cool);margin-top:10px}
+.plant{display:grid;grid-template-columns:1fr 1.1fr;gap:22px;margin-top:22px;align-items:start}
+.pend{border:1.5px dashed #2f5878;border-radius:12px;padding:22px}
+.pend h3{font-size:21px;font-weight:600}.pend p{font-size:16px;color:#c3d3df;margin-top:8px}
+table{width:100%;border-collapse:collapse;font-size:16px}
+td{padding:11px 0;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+td:last-child{text-align:right;font:600 16.5px var(--head);white-space:nowrap;padding-left:14px;font-variant-numeric:tabular-nums}
+@media (max-width:900px){.parts{grid-template-columns:1fr 1fr}.plant{grid-template-columns:1fr}}
+.model>*,.two>*,.plant>*{min-width:0}
+@media (max-width:620px){td:last-child{white-space:normal}}
+@media (max-width:520px){.parts{grid-template-columns:1fr}}
+</style>
+<section id="system"><div class="wrap">
+  <h2>What gets built in the street.</h2>
+  <p class="lead">The 3D model above shows these parts in place. Select a label in the street to read about each one where it stands.</p>
+  <div class="parts">
+    <article><h3>Canopy tunnel</h3><p>Arched shade at about 5 m on steel ribs. It blocks the sun and leaves open strips so hot air can rise out.</p><span class="k">70 % solid, 30 % open</span></article>
+    <article><h3>Cooling pillars</h3><p>Fourteen 2 m pillars supply cooled, dried air through outlets at three heights. More of them stand near the entrance, where the hot air comes in.</p><span class="k">14 × 20 kW sensible, 1.5 m³/s each</span></article>
+    <article><h3>Floor grilles and wall outlets</h3><p>Low-level supply between the pillars and along the shop fronts keeps the cool layer continuous where people walk and sit.</p><span class="k">All supply below 2 m</span></article>
+    <article><h3>Wind screens</h3><p>Patterned screens at both ends, staggered so people pass through while the hot breeze is slowed.</p><span class="k">Planned. Model inflow 0.5 m/s</span></article>
+    <article><h3>Roof PV</h3><p>Panels on the building roofs to offset part of the electricity used by the cooling plant.</p><span class="k">Planned</span></article>
+    <article><h3>No misting</h3><p>The air already holds a lot of water. Spraying more would raise the humidity and make the street feel worse.</p><span class="k">Dry cooling only</span></article>
+  </div>
+  <div class="plant">
+    <div class="pend"><h3>HVAC plant</h3><p>Equipment selection is in progress. This section will show the chosen system, its capacity and its power use once the HVAC details are confirmed.</p></div>
+    <div class="fig" style="margin-top:0"><h3>What the plant has to deliver</h3>
+      <table style="margin-top:10px">
+        <tr><td>Total cooling</td><td><span data-m="qt"></span> kW</td></tr>
+        <tr><td>Sensible cooling</td><td><span data-m="qs"></span> kW</td></tr>
+        <tr><td>Latent cooling (moisture removal)</td><td><span data-m="ql"></span> kW</td></tr>
+        <tr><td>Supply air, 14 units at 1.5 m³/s</td><td>21 m³/s</td></tr>
+        <tr><td>Air temperature drop at each unit</td><td>about 11&nbsp;K</td></tr>
+        <tr><td>Water condensed</td><td><span data-m="cond"></span> kg/h</td></tr>
+      </table>
+    </div>
+  </div>
+</div></section>
+
+<style>
+.model{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:34px;align-items:start}
+.eq{display:grid;grid-template-columns:minmax(0,1fr);gap:0;margin-top:8px}
+.eq div{padding:14px 0;border-bottom:1px solid var(--line)}.eq div:last-child{border-bottom:0}
+.eq b{display:block;font:600 15px var(--head);color:var(--cool);margin-bottom:6px}
+.eq span{font:400 18px/1.5 "Cambria Math",Cambria,"Times New Roman",serif;font-style:italic;display:block;overflow-x:auto;white-space:nowrap}
+.eq span sub,.eq span sup{font-size:.68em;font-style:normal}
+.limits{margin-top:10px;padding-left:20px;font-size:16px;color:#c3d3df}.limits li{margin-top:8px}
+footer{margin-top:70px;border-top:1px solid var(--line);padding:26px 0 40px;font-size:15px;color:var(--mute)}
+@media (max-width:900px){.model{grid-template-columns:1fr}}
+</style>
+<section id="model"><div class="wrap">
+  <h2>How it was calculated.</h2>
+  <p class="lead">A finite-volume model with 301 × 101 cells couples the convection and diffusion of heat and water vapour to energy balances on the ground and the canopy.</p>
+  <div class="model">
+    <div class="fig" style="margin-top:0"><h3>Inputs</h3>
+      <table style="margin-top:10px">
+        <tr><td>Street</td><td>110 m × 10 m</td></tr>
+        <tr><td>Canopy</td><td>at 5 m, 70 % solid</td></tr>
+        <tr><td>Incoming air</td><td>35 °C, 65 % RH, 0.5&nbsp;m/s</td></tr>
+        <tr><td>Sun</td><td>800 W/m²</td></tr>
+        <tr><td>People</td><td>200, each 60 W and 60&nbsp;g/h</td></tr>
+        <tr><td>Mixing (eddy diffusivity)</td><td>0.02 m²/s</td></tr>
+        <tr><td>Target below 2 m</td><td>26 to 27 °C, 50 % RH</td></tr>
+        <tr><td>Unit positions from the entrance</td><td style="white-space:normal"><span data-m="units"></span> m</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="fig" style="margin-top:0"><h3>Governing equations</h3>
+        <div class="eq">
+          <div><b>Air energy</b><span>ρc<sub>p</sub>(u ∂T/∂x + v ∂T/∂z) = ∇·(k<sub>eff</sub>∇T) + q‴<sub>people</sub> − q‴<sub>AC</sub></span></div>
+          <div><b>Water vapour</b><span>ρ(u ∂ω/∂x + v ∂ω/∂z) = ∇·(ρD<sub>eff</sub>∇ω) + ṁ‴<sub>people</sub> − ṁ‴<sub>AC</sub></span></div>
+          <div><b>Cooling unit</b><span>ΔT<sub>coil</sub> = Q̇<sub>s</sub> / (ρ V̇ c<sub>p</sub>) = 20 000 / (1.18 × 1.5 × 1006) ≈ 11 K</span></div>
+        </div>
+      </div>
+      <div class="fig"><h3>Limits of this version</h3>
+        <ul class="limits">
+          <li>The model is 2D. The side roads are not included yet and will add load.</li>
+          <li>It is a steady state for one design evening, not a full day or season.</li>
+          <li>Mixing is one eddy diffusivity value. It still needs checking against CFD or site measurements.</li>
+          <li>“Feels like” in the 3D view is the standard heat index, calculated from the model's temperature and humidity.</li>
+          <li>The 3D street is a concept visual. Building shapes are simplified and air tracers move faster than the real air.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <footer>Heat and moisture model by Abdulaziz Ajlan with Dr. Abdallah Samad, American University of Bahrain.</footer>
+</div></section>
+</main>
+
+<script src="three.min.js"></script>
+<script src="data.js"></script>
+<script src="scene.js"></script>
+<script src="dash.js"></script>
+</body>
+</html>
