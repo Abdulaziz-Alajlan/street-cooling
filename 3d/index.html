@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cool Street: 3D model and heat analysis of a cooled outdoor street</title>
-<meta name="claude:search" content="Interactive 3D model of a shaded, cooled pedestrian street with dashboards from a heat and moisture simulation. Walk or fly through the street, switch between the existing street, shade only, and shade plus cooling, and read the air temperature and humidity where you stand. Dark technical interface with charts of temperature, humidity and cooling load. Also a digital twin or 3D walkthrough of an outdoor cooling concept.">
+<title>URBREEZ: 3D model and heat analysis of a cooled outdoor street</title>
+<meta name="claude:search" content="URBREEZ: interactive 3D model of a shaded, cooled pedestrian street in Bahrain with dashboards from a heat and moisture simulation. Walk or fly through the street, compare the existing street, shade only and shade with cooling, and read the cooling load, the chilled-water plant and the solar sizing.">
 <style>
 @font-face{font-family:"Chakra Petch";font-weight:500;font-display:swap;src:url(fonts/chakra-petch-latin-500-normal.woff2) format("woff2")}
 @font-face{font-family:"Chakra Petch";font-weight:600;font-display:swap;src:url(fonts/chakra-petch-latin-600-normal.woff2) format("woff2")}
@@ -38,7 +38,7 @@ a{color:var(--cool)}
 @media (max-width:760px){.brand{flex:none}.brand span{display:none}.brand b{font-size:18px}.bar{padding:0 10px;gap:8px}.bar nav{flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}.bar nav a{padding:9px 7px;font-size:14px;white-space:nowrap}.bar nav a[href="#street"]{display:none}}
 </style>
 <header class="bar">
-  <a class="brand" href="#street"><b>Cool<i>Street</i></b><span>3D model and heat analysis of a cooled outdoor street in Bahrain</span></a>
+  <a class="brand" href="#street"><b>UR<i>BREEZ</i></b><span>3D model and heat analysis of a cooled outdoor street in Bahrain</span></a>
   <nav aria-label="Sections"><a href="#street">3D street</a><a href="#analysis">Analysis</a><a href="#load">Cooling load</a><a href="#system">System</a><a href="#model">Model</a></nav>
 </header>
 
@@ -46,6 +46,7 @@ a{color:var(--cool)}
 .stage{position:relative;height:calc(100vh - 56px);height:calc(100svh - 56px);min-height:540px;background:linear-gradient(#0d2236,#07131f);overflow:hidden;user-select:none;-webkit-user-select:none}
 #gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
 #gl:active{cursor:grabbing}
+.stage::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;background:radial-gradient(ellipse at 50% 46%,transparent 56%,rgba(4,10,18,.34) 100%)}
 .hud{position:absolute;z-index:3}
 .panel{background:rgba(7,18,29,.8);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(120,170,200,.24);border-radius:10px}
 .seg{display:flex;gap:3px;padding:3px;background:rgba(255,255,255,.05);border-radius:8px}
@@ -191,7 +192,7 @@ h2+.steps,.lead+.steps{margin-top:34px}
 <main>
 <section id="analysis"><div class="wrap">
   <h2>Shade alone warms the street. Cooling the lowest 2&nbsp;m fixes it.</h2>
-  <p class="lead">These results come from a steady 2D heat and moisture model of the 110 m street, solved in MATLAB. Air enters at 35 °C and 65 % humidity on a summer evening, with 200 people in the street.</p>
+  <p class="lead">These results come from a steady 2D heat and moisture model of the 110 m street, solved in MATLAB. Air enters at 35 °C and 65 % humidity on a hot summer afternoon, with 200 people in the street.</p>
   <div class="tiles">
     <div class="h"><p class="num">35<small>°C</small></p><p>Air entering the street</p></div>
     <div class="c"><p class="num"><span data-m="trange"></span><small>°C</small></p><p>At head height, beyond the first 20 m</p></div>
@@ -228,7 +229,7 @@ h2+.steps,.lead+.steps{margin-top:34px}
     <li><h3>Shade only</h3><p class="num" style="color:var(--hot)">35 → 38 °C</p><p>The canopy blocks the sun, but the air keeps warming along the street.</p></li>
     <li><h3>Add 14 units, no mixing</h3><p class="num">down to 12 °C</p><p>Without turbulent mixing the model gives cold pools that would never form outdoors.</p></li>
     <li><h3>7 towers, same power</h3><p class="num">23.9 to 28.2 °C</p><p>With mixing included, a few large towers swing between too cold and too warm.</p></li>
-    <li><h3>14 small units</h3><p class="num" style="color:var(--cool)"><span data-m="trange"></span> °C</p><p>Three, three and two units near the entrance, then one every 12 m, hold a steady street.</p></li>
+    <li><h3>14 small units</h3><p class="num" style="color:var(--cool)"><span data-m="trange"></span> °C</p><p>Three, three and two outlets near the entrance, then one every 12 m, hold a steady street.</p></li>
   </ol>
 </div></section>
 
@@ -262,7 +263,7 @@ h2+.steps,.lead+.steps{margin-top:34px}
         <div><p class="num"><span data-m="qt"></span> kW</p><p>Total cooling, about 250 tons of refrigeration. That is roughly 100 home split units of 2.5 tons.</p></div>
         <div><p class="num"><span data-m="cond"></span> kg/h</p><p>Water condensed out of the air every hour.</p></div>
         <div><p class="num">7.9 kW/m</p><p>Cooling for each metre of the 110 m street.</p></div>
-        <div><p class="num">≈ 62 kW</p><p>Per unit, if the moisture load is shared equally: 20 kW sensible plus about 42 kW latent.</p></div>
+        <div><p class="num">≈ 1.4 MW</p><p>Installed plant capacity. It is set above the load on purpose, see the System section.</p></div>
       </div>
     </div>
   </div>
@@ -289,24 +290,55 @@ td:last-child{text-align:right;font:600 16.5px var(--head);white-space:nowrap;pa
   <h2>What gets built in the street.</h2>
   <p class="lead">The 3D model above shows these parts in place. Select a label in the street to read about each one where it stands.</p>
   <div class="parts">
-    <article><h3>Canopy tunnel</h3><p>Arched shade at about 5 m on steel ribs. It blocks the sun and leaves open strips so hot air can rise out.</p><span class="k">70 % solid, 30 % open</span></article>
-    <article><h3>Cooling pillars</h3><p>Fourteen 2 m pillars supply cooled, dried air through outlets at three heights. More of them stand near the entrance, where the hot air comes in.</p><span class="k">14 × 20 kW sensible, 1.5 m³/s each</span></article>
-    <article><h3>Floor grilles and wall outlets</h3><p>Low-level supply between the pillars and along the shop fronts keeps the cool layer continuous where people walk and sit.</p><span class="k">All supply below 2 m</span></article>
-    <article><h3>Wind screens</h3><p>Patterned screens at both ends, staggered so people pass through while the hot breeze is slowed.</p><span class="k">Planned. Model inflow 0.5 m/s</span></article>
-    <article><h3>Roof PV</h3><p>Panels on the building roofs to offset part of the electricity used by the cooling plant.</p><span class="k">Planned</span></article>
+    <article><h3>Al-hasir canopy tunnel</h3><p>Umbrella canopies of light, translucent fabric printed with al-hasir lines, one over each seat island. End to end they form the tunnel. Daylight passes, direct sun does not.</p><span class="k">About 70 % cover, 30 % open</span></article>
+    <article><h3>Seat and cooling islands</h3><p>Nine islands hold the 14 cooling lanterns. A bench runs around each one, so seats and cooling share one footprint. More of them stand near the entrance, where the hot air comes in.</p><span class="k">14 outlets, 1.5 m³/s each, below 2 m</span></article>
+    <article><h3>Wind screens</h3><p>Patterned screens at both ends and across the four side roads, staggered so people pass through while the hot breeze is slowed.</p><span class="k">Model inflow 0.5 m/s</span></article>
+    <article><h3>Chilled-water plant</h3><p>Two air handling units, one for each half of the street, fed by two air-cooled chillers. The chillers stand at ground level, away from the cooled zone.</p><span class="k">About 1.4 MW installed</span></article>
+    <article><h3>Solar on the canopy and roofs</h3><p>Panels on every second canopy petal and on the roofs along the street. The energy is moved to the evening through net metering or a battery.</p><span class="k">About 207 kWp in the base case</span></article>
     <article><h3>No misting</h3><p>The air already holds a lot of water. Spraying more would raise the humidity and make the street feel worse.</p><span class="k">Dry cooling only</span></article>
   </div>
   <div class="plant">
-    <div class="pend"><h3>HVAC plant</h3><p>Equipment selection is in progress. This section will show the chosen system, its capacity and its power use once the HVAC details are confirmed.</p></div>
-    <div class="fig" style="margin-top:0"><h3>What the plant has to deliver</h3>
+    <div class="fig" style="margin-top:0"><h3>Cooling load and plant capacity</h3>
       <table style="margin-top:10px">
-        <tr><td>Total cooling</td><td><span data-m="qt"></span> kW</td></tr>
-        <tr><td>Sensible cooling</td><td><span data-m="qs"></span> kW</td></tr>
-        <tr><td>Latent cooling (moisture removal)</td><td><span data-m="ql"></span> kW</td></tr>
-        <tr><td>Supply air, 14 units at 1.5 m³/s</td><td>21 m³/s</td></tr>
-        <tr><td>Air temperature drop at each unit</td><td>about 11&nbsp;K</td></tr>
-        <tr><td>Water condensed</td><td><span data-m="cond"></span> kg/h</td></tr>
+        <tr><td>Cooling load from the model</td><td><span data-m="qt"></span> kW</td></tr>
+        <tr><td>Sensible part</td><td><span data-m="qs"></span> kW</td></tr>
+        <tr><td>Latent part (moisture removal)</td><td><span data-m="ql"></span> kW</td></tr>
+        <tr><td>Installed plant capacity</td><td>about 1.4 MW</td></tr>
+        <tr><td>Margin above the load</td><td>about 60 %</td></tr>
+        <tr><td>Water condensed at the design load</td><td><span data-m="cond"></span> kg/h</td></tr>
       </table>
+      <p class="sub" style="margin-top:14px">The model gives the heat and moisture that must leave the street on the design day. The plant is larger on purpose. It takes in outside air and cools it to about 12 °C, and the margin covers what the model does not include yet: the four side roads, a more humid evening, more mixing with outside air than a closed tunnel, and peak hours.</p>
+    </div>
+    <div class="fig" style="margin-top:0"><h3>The plant</h3>
+      <table style="margin-top:10px">
+        <tr><td>Air handling units</td><td>2 × Carrier 39HQ 15.10</td></tr>
+        <tr><td>Air per unit, for 7 outlets</td><td>10.5 m³/s</td></tr>
+        <tr><td>Cooling coil</td><td>8 rows, water at 7/13 °C</td></tr>
+        <tr><td>Chillers, air cooled</td><td>2 × about 200 TR</td></tr>
+        <tr><td>Electricity at the design load</td><td>about 290 kW</td></tr>
+        <tr><td>Electricity at full capacity</td><td>about 470 kW</td></tr>
+        <tr><td>Plant area with clearances</td><td>about 235 m²</td></tr>
+        <tr><td>Planned running hours</td><td>6 pm to 2 am</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="plant">
+    <div class="fig" style="margin-top:0"><h3>Solar</h3>
+      <table style="margin-top:10px">
+        <tr><td>Module</td><td>595 W, TOPCon</td></tr>
+        <tr><td>On the canopy, every second petal</td><td>about 36 kWp</td></tr>
+        <tr><td>On the roofs along the street</td><td>171 kWp</td></tr>
+        <tr><td>Base case in total</td><td>about 207 kWp</td></tr>
+        <tr><td>Energy per day, yearly average</td><td>about 980 kWh</td></tr>
+      </table>
+    </div>
+    <div class="fig" style="margin-top:0"><h3>Share of the cooling electricity</h3>
+      <table style="margin-top:10px">
+        <tr><td>Evening at the design load, 2,320 kWh</td><td>about 42 %</td></tr>
+        <tr><td>Evening at full capacity, 3,730 kWh</td><td>about 26 %</td></tr>
+        <tr><td>With all roofs in the block, design load</td><td>about 118 %</td></tr>
+      </table>
+      <p class="sub" style="margin-top:14px">The canopy figure is an estimate for this canopy shape. The roofs are private, so using them depends on the owners.</p>
     </div>
   </div>
 </div></section>
@@ -348,16 +380,18 @@ footer{margin-top:70px;border-top:1px solid var(--line);padding:26px 0 40px;font
       </div>
       <div class="fig"><h3>Limits of this version</h3>
         <ul class="limits">
-          <li>The model is 2D. The side roads are not included yet and will add load.</li>
-          <li>It is a steady state for one design evening, not a full day or season.</li>
+          <li>The model is 2D with closed sides. The four side roads are shown in 3D but are not in the load yet. The plant margin covers them for now.</li>
+          <li>The model street is 110 m × 10 m. The real walkway is 108.6 m long and narrows from 10.7 m to 6.3 m, as the 3D model shows.</li>
+          <li>It is a steady state for one design hour with full sun, not a full day or season. Evenings have no sun but can be more humid.</li>
+          <li>The translucent canopy lets a little sun heat through. A rough estimate is 15 to 25 kW, inside the plant margin.</li>
           <li>Mixing is one eddy diffusivity value. It still needs checking against CFD or site measurements.</li>
           <li>“Feels like” in the 3D view is the standard heat index, calculated from the model's temperature and humidity.</li>
-          <li>The 3D street is a concept visual. Building shapes are simplified and air tracers move faster than the real air.</li>
+          <li>The 3D street is a concept visual. Building shapes and positions are approximate and air tracers move faster than the real air.</li>
         </ul>
       </div>
     </div>
   </div>
-  <footer>Heat and moisture model by Abdulaziz Ajlan with Dr. Abdallah Samad, American University of Bahrain.</footer>
+  <footer>URBREEZ team, American University of Bahrain. Heat and moisture model by Abdulaziz Ajlan with Dr. Abdallah Samad. Cooling plant and solar sizing by the HVAC and renewables team.</footer>
 </div></section>
 </main>
 
